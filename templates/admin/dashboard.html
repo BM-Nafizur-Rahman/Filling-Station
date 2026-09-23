@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  </head>
+  <body class="admin-body">
+    <aside class="sidebar">
+      <h2>Dashboard</h2>
+      <nav>
+        <a href="/admin">Overview</a>
+        <a href="/admin/logout">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-header">
+        <div>
+          <p class="eyebrow">Welcome back</p>
+          <h1>{{ admin_name or 'Station Manager' }}</h1>
+        </div>
+      </header>
+
+      <section class="admin-grid">
+        <article class="admin-card">
+          <h3>Station settings</h3>
+          <div id="settings-panel">Loading...</div>
+        </article>
+
+        <article class="admin-card">
+          <h3>Fuel prices</h3>
+          <div id="fuel-panel">Loading...</div>
+        </article>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  </body>
+</html>

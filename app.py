@@ -16,6 +16,8 @@ See README.md for full setup + default admin credentials.
 
 from functools import wraps
 from datetime import datetime
+import os
+import sqlite3
 
 import pymysql
 import pymysql.cursors
@@ -31,11 +33,130 @@ app = Flask(__name__)
 app.config.from_object(Config)
 
 
+def normalize_sqlite_sql(sql):
+    sqlite_sql = sql.strip()
+    sqlite_sql = sqlite_sql.replace("%s", "?")
+    sqlite_sql = sqlite_sql.replace(
+        "ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+        "ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+    )
+    return sqlite_sql
+
+
+def initialize_sqlite_database():
+    if app.config["DB_BACKEND"] != "sqlite":
+        return
+
+    os.makedirs(os.path.dirname(app.config["SQLITE_PATH"]) or ".", exist_ok=True)
+    conn = sqlite3.connect(app.config["SQLITE_PATH"])
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS admins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                full_name TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS site_settings (
+                setting_key TEXT PRIMARY KEY,
+                setting_value TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS fuel_prices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                fuel_name TEXT NOT NULL,
+                price REAL NOT NULL,
+                unit TEXT DEFAULT 'Litre',
+                display_order INTEGER DEFAULT 0,
+                is_active INTEGER DEFAULT 1,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS services (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT,
+                icon TEXT DEFAULT 'fuel',
+                display_order INTEGER DEFAULT 0,
+                is_active INTEGER DEFAULT 1
+            );
+
+            CREATE TABLE IF NOT EXISTS testimonials (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_name TEXT NOT NULL,
+                message TEXT NOT NULL,
+                rating INTEGER DEFAULT 5,
+                is_active INTEGER DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS gallery (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                image_url TEXT NOT NULL,
+                caption TEXT,
+                display_order INTEGER DEFAULT 0,
+                is_active INTEGER DEFAULT 1
+            );
+
+            CREATE TABLE IF NOT EXISTS contact_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT,
+                subject TEXT,
+                message TEXT NOT NULL,
+                is_read INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """
+        )
+
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES
+                ('station_name', 'M/S Milon & Brothers Filling Station'),
+                ('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
+                ('phone', '01711363692, 01927969636'),
+                ('email', 'info@milonbrothersfuel.com'),
+                ('address', 'Main Road, Bangladesh'),
+                ('open_hours', 'Open daily from 6:00 AM to 10:00 PM'),
+                ('accent_color', '#F59E0B'),
+                ('secondary_color', '#1E3A8A'),
+                ('facebook_url', ''),
+                ('map_embed_url', ''),
+                ('established_year', '1986')
+            """
+        )
+
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO fuel_prices (fuel_name, price, unit, display_order, is_active) VALUES
+                ('Octane', 165.60, 'Litre', 1, 1),
+                ('Petrol', 160.60, 'Litre', 2, 1),
+                ('Diesel', 135.60, 'Litre', 3, 1),
+                ('LPG', 73.63, 'Kg', 4, 1)
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 # ----------------------------------------------------------------
 # Database helpers
 # ----------------------------------------------------------------
 def get_db():
-    """Open a fresh PyMySQL connection returning rows as dicts."""
+    """Open a fresh database connection returning rows as dict-like objects."""
+    if app.config["DB_BACKEND"] == "sqlite":
+        conn = sqlite3.connect(app.config["SQLITE_PATH"])
+        conn.row_factory = sqlite3.Row
+        return conn
+
     return pymysql.connect(
         host=app.config["MYSQL_HOST"],
         port=app.config["MYSQL_PORT"],
@@ -51,8 +172,10 @@ def query(sql, params=None, fetch="all"):
     """Run a SQL statement. fetch: 'all' | 'one' | None (for writes)."""
     conn = get_db()
     try:
-        with conn.cursor() as cur:
-            cur.execute(sql, params or ())
+        with conn:
+            cur = conn.cursor()
+            sql_to_run = normalize_sqlite_sql(sql) if app.config["DB_BACKEND"] == "sqlite" else sql
+            cur.execute(sql_to_run, params or ())
             if fetch == "all":
                 return cur.fetchall()
             if fetch == "one":
@@ -67,6 +190,9 @@ def query(sql, params=None, fetch="all"):
 def get_settings():
     rows = query("SELECT setting_key, setting_value FROM site_settings")
     return {r["setting_key"]: r["setting_value"] for r in rows}
+
+
+initialize_sqlite_database()
 
 
 # ----------------------------------------------------------------

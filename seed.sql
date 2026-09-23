@@ -13,23 +13,24 @@ USE fuelstation;
 --     python create_admin.py admin YourStrongPassword "Station Manager"
 
 INSERT INTO site_settings (setting_key, setting_value) VALUES
-('station_name', 'Meridian Fuel Station'),
-('tagline', 'Fast fills. Fair prices. Open around the clock.'),
-('phone', '+880 1XXX-XXXXXX'),
-('email', 'hello@meridianfuel.example'),
-('address', 'Jessore–Khulna Highway, Jessore, Khulna Division'),
-('open_hours', '24 Hours / 7 Days'),
-('accent_color', '#FFB020'),
-('secondary_color', '#1F6F6B'),
+('station_name', 'M/S Milon & Brothers Filling Station'),
+('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
+('phone', '01711363692, 01927969636'),
+('email', 'info@milonbrothersfuel.com'),
+('address', 'Main Road, Bangladesh'),
+('open_hours', 'Open daily from 6:00 AM to 10:00 PM'),
+('accent_color', '#F59E0B'),
+('secondary_color', '#1E3A8A'),
 ('facebook_url', ''),
-('map_embed_url', '')
+('map_embed_url', ''),
+('established_year', '1986')
 ON DUPLICATE KEY UPDATE setting_key = setting_key;
 
 INSERT INTO fuel_prices (fuel_name, price, unit, display_order) VALUES
-('Octane', 132.00, 'Litre', 1),
-('Petrol', 130.00, 'Litre', 2),
-('Diesel', 109.50, 'Litre', 3),
-('CNG', 43.00, 'M3', 4);
+('Octane', 165.60, 'Litre', 1),
+('Petrol', 160.60, 'Litre', 2),
+('Diesel', 135.60, 'Litre', 3),
+('LPG', 73.63, 'Kg', 4);
 
 INSERT INTO services (title, description, icon, display_order) VALUES
 ('Full-Service Fueling', 'Pull up and we handle the rest — attendants fill, check oil and clean your windscreen.', 'fuel', 1),
