@@ -24,21 +24,25 @@ def main():
 
     conn = get_db()
     try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id FROM admins WHERE username = %s", (username,))
-            existing = cur.fetchone()
-            if existing:
-                cur.execute(
-                    "UPDATE admins SET password_hash = %s, full_name = %s WHERE username = %s",
-                    (password_hash, full_name, username),
-                )
-                print(f"Updated password for existing admin '{username}'.")
-            else:
-                cur.execute(
-                    "INSERT INTO admins (username, password_hash, full_name) VALUES (%s, %s, %s)",
-                    (username, password_hash, full_name),
-                )
-                print(f"Created new admin '{username}'.")
+        existing = conn.execute(
+            "SELECT id FROM admins WHERE username = ?",
+            (username,),
+        ).fetchone()
+
+        if existing:
+            conn.execute(
+                "UPDATE admins SET password_hash = ?, full_name = ? WHERE username = ?",
+                (password_hash, full_name, username),
+            )
+            print(f"Updated password for existing admin '{username}'.")
+        else:
+            conn.execute(
+                "INSERT INTO admins (username, password_hash, full_name) VALUES (?, ?, ?)",
+                (username, password_hash, full_name),
+            )
+            print(f"Created new admin '{username}'.")
+
+        conn.commit()
     finally:
         conn.close()
 

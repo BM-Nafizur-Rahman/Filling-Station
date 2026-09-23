@@ -77,6 +77,9 @@ def initialize_sqlite_database():
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
 
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_prices_name
+                ON fuel_prices(fuel_name);
+
             CREATE TABLE IF NOT EXISTS services (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -130,6 +133,17 @@ def initialize_sqlite_database():
                 ('facebook_url', ''),
                 ('map_embed_url', ''),
                 ('established_year', '1986')
+            """
+        )
+
+        conn.execute(
+            """
+            DELETE FROM fuel_prices
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM fuel_prices
+                GROUP BY fuel_name
+            )
             """
         )
 
