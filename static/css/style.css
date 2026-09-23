@@ -1,12 +1,15 @@
 :root {
-  --primary: #f59e0b;
-  --secondary: #1e3a8a;
-  --dark: #111827;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --surface: #f8fafc;
-  --border: rgba(17, 24, 39, 0.08);
-  --white: #ffffff;
+  --primary: #d4a94d;
+  --secondary: #b8892e;
+  --dark: #0f1720;
+  --dark-2: #171f2a;
+  --text: #e5e7eb;
+  --muted: #a6b0bc;
+  --surface: #121a22;
+  --panel: #1a2430;
+  --border: rgba(212, 169, 77, 0.18);
+  --white: #f8fafc;
+  --shadow: rgba(2, 6, 23, 0.45);
 }
 
 * {
@@ -20,7 +23,9 @@ html {
 body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
-  background: linear-gradient(180deg, #f8fafc 0%, #edf6ff 100%);
+  background:
+    radial-gradient(circle at top, rgba(212, 169, 77, 0.2), transparent 32%),
+    linear-gradient(180deg, #0b1016 0%, #111a24 100%);
   color: var(--text);
 }
 
@@ -34,9 +39,10 @@ img {
 }
 
 .topbar {
-  background: var(--secondary);
+  background: linear-gradient(90deg, #0d141a, #1a2430 50%, #0d141a);
   color: var(--white);
   font-size: 0.9rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .topbar-inner {
@@ -47,8 +53,9 @@ img {
 }
 
 .site-header {
-  background: var(--white);
+  background: rgba(15, 23, 32, 0.9);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
 }
 
 .header-inner {
@@ -71,7 +78,7 @@ img {
 .site-header h1 {
   margin: 0;
   font-size: clamp(2rem, 3vw, 3rem);
-  color: var(--dark);
+  color: var(--white);
 }
 
 .header-contact {
@@ -133,21 +140,24 @@ img {
 }
 
 .button-primary {
-  background: var(--primary);
-  color: var(--dark);
+  background: linear-gradient(135deg, var(--primary), #f1c56a);
+  color: #111827;
+  box-shadow: 0 18px 28px rgba(212, 169, 77, 0.28);
 }
 
 .button-secondary {
-  background: var(--secondary);
+  background: rgba(212, 169, 77, 0.08);
   color: var(--white);
+  border: 1px solid var(--border);
 }
 
 .price-card {
-  background: var(--dark);
+  background: linear-gradient(180deg, #111b24 0%, #0f1720 100%);
   color: var(--white);
+  border: 1px solid var(--border);
   border-radius: 1.25rem;
   padding: 1.5rem;
-  box-shadow: 0 22px 48px rgba(17, 24, 39, 0.18);
+  box-shadow: 0 22px 48px rgba(2, 6, 23, 0.5);
 }
 
 .price-card-header {
@@ -189,10 +199,10 @@ img {
 .testimonial-card,
 .contact-form,
 .contact-copy {
-  background: var(--white);
+  background: linear-gradient(180deg, rgba(26, 36, 48, 0.98), rgba(18, 26, 34, 0.98));
   border: 1px solid var(--border);
   border-radius: 1rem;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 18px 40px var(--shadow);
 }
 
 .info-box {
@@ -266,8 +276,10 @@ img {
 .contact-form textarea {
   width: 100%;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(212, 169, 77, 0.2);
   border-radius: 0.75rem;
+  background: rgba(15, 23, 32, 0.8);
+  color: var(--white);
   font: inherit;
 }
 
@@ -283,8 +295,9 @@ img {
 }
 
 .site-footer {
-  background: var(--dark);
+  background: #0a1117;
   color: rgba(255, 255, 255, 0.8);
+  border-top: 1px solid var(--border);
 }
 
 .footer-inner {
