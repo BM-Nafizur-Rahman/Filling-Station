@@ -1,7 +1,7 @@
 -- ============================================================
 --  FuelStation Database Schema
---  Run this once to create the database and all tables:
---      mysql -u root -p < schema.sql
+--  Matches the project relational model and site requirements
+--  Run once: mysql -u root -p < schema.sql
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS fuelstation
@@ -9,46 +9,158 @@ CREATE DATABASE IF NOT EXISTS fuelstation
 
 USE fuelstation;
 
--- ------------------------------------------------------------
--- Admin users (station owner / managers who log into /admin)
--- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS admins (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100),
+    name VARCHAR(100),
+    phone VARCHAR(30),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Site-wide settings — makes the site customizable without
--- touching code: station name, tagline, contact info, theme
--- colors, hero image, open hours, social links, etc.
--- Stored as simple key/value pairs so new settings can be
--- added later without a migration.
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS site_settings (
-    setting_key VARCHAR(100) PRIMARY KEY,
-    setting_value TEXT,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS supplier (
+    supp_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(30)
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Fuel types & live prices (shown on the pump-display hero)
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS fuel_prices (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    fuel_name VARCHAR(50) NOT NULL,
-    price DECIMAL(8,2) NOT NULL,
+CREATE TABLE IF NOT EXISTS fuel_station (
+    station_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    address VARCHAR(255)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fuel_type (
+    type_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    price DECIMAL(10,2) NOT NULL,
     unit VARCHAR(20) DEFAULT 'Litre',
     display_order INT DEFAULT 0,
     is_active TINYINT(1) DEFAULT 1,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Services offered (car wash, tyre inflation, EV charging...)
--- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS fuel_purchase (
+    purch_id INT AUTO_INCREMENT PRIMARY KEY,
+    liters DECIMAL(12,2) NOT NULL,
+    cost DECIMAL(12,2) NOT NULL,
+    admin_id INT NOT NULL,
+    supp_id INT NOT NULL,
+    type_id INT NOT NULL,
+    purchased_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_purchase_admin FOREIGN KEY (admin_id) REFERENCES admins(admin_id),
+    CONSTRAINT fk_purchase_supplier FOREIGN KEY (supp_id) REFERENCES supplier(supp_id),
+    CONSTRAINT fk_purchase_fuel_type FOREIGN KEY (type_id) REFERENCES fuel_type(type_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS employee (
+    emp_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    job_role VARCHAR(100),
+    admin_id INT,
+    station_id INT,
+    CONSTRAINT fk_employee_admin FOREIGN KEY (admin_id) REFERENCES admins(admin_id),
+    CONSTRAINT fk_employee_station FOREIGN KEY (station_id) REFERENCES fuel_station(station_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS customer (
+    cust_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(30)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS user_account (
+    acct_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(30) NOT NULL,
+    admin_id INT,
+    cust_id INT,
+    CONSTRAINT fk_account_admin FOREIGN KEY (admin_id) REFERENCES admins(admin_id),
+    CONSTRAINT fk_account_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+    CONSTRAINT chk_account_owner CHECK ((admin_id IS NOT NULL AND cust_id IS NULL) OR (admin_id IS NULL AND cust_id IS NOT NULL))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS login_session (
+    session_no INT AUTO_INCREMENT PRIMARY KEY,
+    login_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    acct_id INT,
+    CONSTRAINT fk_session_account FOREIGN KEY (acct_id) REFERENCES user_account(acct_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fuel_tank (
+    tank_id INT AUTO_INCREMENT PRIMARY KEY,
+    capacity DECIMAL(12,2) NOT NULL,
+    level DECIMAL(12,2) NOT NULL DEFAULT 0,
+    station_id INT,
+    type_id INT,
+    CONSTRAINT fk_tank_station FOREIGN KEY (station_id) REFERENCES fuel_station(station_id),
+    CONSTRAINT fk_tank_type FOREIGN KEY (type_id) REFERENCES fuel_type(type_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS pump (
+    pump_no INT PRIMARY KEY,
+    tank_id INT,
+    status VARCHAR(30) DEFAULT 'active',
+    model VARCHAR(100),
+    CONSTRAINT fk_pump_tank FOREIGN KEY (tank_id) REFERENCES fuel_tank(tank_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS vehicle (
+    veh_id INT AUTO_INCREMENT PRIMARY KEY,
+    plate_no VARCHAR(30) NOT NULL UNIQUE,
+    type VARCHAR(50),
+    cust_id INT,
+    CONSTRAINT fk_vehicle_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fuel_sale (
+    sale_id INT AUTO_INCREMENT PRIMARY KEY,
+    liters DECIMAL(12,2) NOT NULL,
+    sale_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    cust_id INT,
+    emp_id INT,
+    tank_id INT,
+    pump_no INT,
+    CONSTRAINT fk_sale_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+    CONSTRAINT fk_sale_employee FOREIGN KEY (emp_id) REFERENCES employee(emp_id),
+    CONSTRAINT fk_sale_tank FOREIGN KEY (tank_id) REFERENCES fuel_tank(tank_id),
+    CONSTRAINT fk_sale_pump FOREIGN KEY (pump_no) REFERENCES pump(pump_no)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS payment (
+    pay_id INT AUTO_INCREMENT PRIMARY KEY,
+    method VARCHAR(30) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    paid_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sale_id INT,
+    CONSTRAINT fk_payment_sale FOREIGN KEY (sale_id) REFERENCES fuel_sale(sale_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS invoice (
+    sale_id INT NOT NULL,
+    inv_no VARCHAR(50) NOT NULL,
+    inv_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (sale_id, inv_no),
+    CONSTRAINT fk_invoice_sale FOREIGN KEY (sale_id) REFERENCES fuel_sale(sale_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS feedback (
+    fb_id INT AUTO_INCREMENT PRIMARY KEY,
+    rating TINYINT NOT NULL,
+    comment TEXT,
+    cust_id INT,
+    CONSTRAINT fk_feedback_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+    CONSTRAINT chk_feedback_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS site_settings (
+    setting_key VARCHAR(100) PRIMARY KEY,
+    setting_value TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS services (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(100) NOT NULL,
@@ -58,9 +170,6 @@ CREATE TABLE IF NOT EXISTS services (
     is_active TINYINT(1) DEFAULT 1
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Customer testimonials
--- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS testimonials (
     id INT AUTO_INCREMENT PRIMARY KEY,
     customer_name VARCHAR(100) NOT NULL,
@@ -70,10 +179,6 @@ CREATE TABLE IF NOT EXISTS testimonials (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Gallery images (forecourt, store, wash bay, etc.)
--- Stores just a URL/path — actual files live in /static/img
--- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS gallery (
     id INT AUTO_INCREMENT PRIMARY KEY,
     image_url VARCHAR(255) NOT NULL,
@@ -82,9 +187,6 @@ CREATE TABLE IF NOT EXISTS gallery (
     is_active TINYINT(1) DEFAULT 1
 ) ENGINE=InnoDB;
 
--- ------------------------------------------------------------
--- Contact / enquiry form submissions
--- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS contact_messages (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,

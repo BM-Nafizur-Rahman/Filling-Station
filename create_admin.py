@@ -9,7 +9,7 @@ Example:
 """
 import sys
 from werkzeug.security import generate_password_hash
-from app import get_db  # reuses the same DB connection settings as the app
+from app import app, get_db
 
 
 def main():
@@ -22,22 +22,27 @@ def main():
     full_name = sys.argv[3] if len(sys.argv) > 3 else username
     password_hash = generate_password_hash(password)
 
+    mysql_backend = app.config["DB_BACKEND"] == "mysql"
+    placeholder = "%s" if mysql_backend else "?"
+
     conn = get_db()
     try:
-        existing = conn.execute(
-            "SELECT id FROM admins WHERE username = ?",
+        cur = conn.cursor()
+        cur.execute(
+            f"SELECT admin_id FROM admins WHERE username = {placeholder}",
             (username,),
-        ).fetchone()
+        )
+        existing = cur.fetchone()
 
         if existing:
-            conn.execute(
-                "UPDATE admins SET password_hash = ?, full_name = ? WHERE username = ?",
+            cur.execute(
+                f"UPDATE admins SET password_hash = {placeholder}, name = {placeholder} WHERE username = {placeholder}",
                 (password_hash, full_name, username),
             )
             print(f"Updated password for existing admin '{username}'.")
         else:
-            conn.execute(
-                "INSERT INTO admins (username, password_hash, full_name) VALUES (?, ?, ?)",
+            cur.execute(
+                f"INSERT INTO admins (username, password_hash, name) VALUES ({placeholder}, {placeholder}, {placeholder})",
                 (username, password_hash, full_name),
             )
             print(f"Created new admin '{username}'.")

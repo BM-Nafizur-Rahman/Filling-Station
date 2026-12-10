@@ -313,6 +313,159 @@ img {
   text-decoration: none;
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.live-stock-section,
+.feedback-section {
+  margin-bottom: 3rem;
+}
+
+.live-stock-section .section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.live-stock-section h3,
+.feedback-section h3 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.live-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.live-stock-card,
+.feedback-section,
+.customer-dialog {
+  background: linear-gradient(180deg, rgba(26,36,48,.98), rgba(18,26,34,.98));
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px var(--shadow);
+}
+
+.live-stock-card {
+  padding: 1rem;
+}
+
+.live-stock-card div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.live-stock-card span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stock-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  overflow: hidden;
+}
+
+.stock-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--secondary), var(--primary));
+}
+
+.feedback-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.feedback-form,
+.account-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.feedback-form select,
+.feedback-form textarea,
+.account-form input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(212,169,77,.25);
+  border-radius: 0.75rem;
+  background: rgba(15,23,32,.8);
+  color: var(--white);
+  font: inherit;
+}
+
+.customer-dialog {
+  width: min(480px, calc(100% - 2rem));
+  color: var(--text);
+  padding: 1.25rem;
+}
+
+.customer-dialog::backdrop {
+  background: rgba(2,6,23,.75);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+
+.dialog-heading h3 {
+  margin: 0;
+}
+
+.dialog-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--white);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.account-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.account-tabs button {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.account-tabs button.active {
+  background: var(--primary);
+  color: #111827;
+  font-weight: 700;
+}
+
+.account-status {
+  min-height: 1.2rem;
+  color: var(--primary);
+}
+
 @media (max-width: 720px) {
   .topbar-inner,
   .header-inner,
@@ -320,12 +473,23 @@ img {
   .info-grid,
   .testimonial-grid,
   .contact-section,
+  .feedback-section,
   .footer-inner {
     grid-template-columns: 1fr;
     display: grid;
   }
 
-  .header-contact {
+  .header-contact,
+  .header-actions {
     text-align: left;
+    justify-content: flex-start;
+  }
+
+  .live-stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live-stock-section .section-heading {
+    align-items: start;
   }
 }

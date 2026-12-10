@@ -91,6 +91,9 @@ button {
   background: var(--dark);
   color: white;
   padding: 2rem 1rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
 .sidebar h2 {
@@ -106,6 +109,20 @@ button {
   color: white;
   text-decoration: none;
   opacity: 0.9;
+}
+
+.sidebar nav a {
+  padding: 0.75rem 0.8rem;
+  border-radius: 0.65rem;
+}
+
+.sidebar nav a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.logout-link {
+  margin-top: 1.5rem;
+  background: rgba(220, 38, 38, 0.25);
 }
 
 .admin-main {
@@ -127,6 +144,137 @@ button {
   border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 1.25rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.dashboard-section {
+  scroll-margin-top: 1rem;
+  margin-bottom: 2rem;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.management-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr)) auto;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.management-form input,
+.management-form select {
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font: inherit;
+}
+
+.management-form button {
+  height: 44px;
+  white-space: nowrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.table-action {
+  display: inline-block;
+  width: auto;
+  margin-right: 0.35rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--secondary);
+}
+
+.table-action.danger {
+  background: var(--danger);
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.price-row div:first-child {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.price-row span {
+  color: var(--muted);
+}
+
+.stock-status {
+  display: inline-block;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.stock-status.low {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.admin-card h3 {
+  margin-top: 1.25rem;
+}
+
+.admin-card h3:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .management-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 720px) {

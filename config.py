@@ -6,9 +6,9 @@ load_dotenv()
 
 class Config:
     # --- Database settings ---
-    # Prefer the bundled SQLite database for local development so the site runs without
-    # a MySQL server. Override with MySQL env vars if you want to use MySQL instead.
-    DB_BACKEND = os.environ.get("DB_BACKEND", "sqlite").lower()
+    # XAMPP is the default local environment. Set DB_BACKEND=sqlite to use the
+    # bundled database for offline development instead.
+    DB_BACKEND = os.environ.get("DB_BACKEND", "mysql").lower()
     MYSQL_HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
     MYSQL_PORT = int(os.environ.get("MYSQL_PORT", 3306))
     MYSQL_USER = os.environ.get("MYSQL_USER", "root")

@@ -62,6 +62,26 @@ python app.py
 - Public site: **http://localhost:5000**
 - Admin dashboard: **http://localhost:5000/admin** (log in with the account from step 5)
 
+## 7. Run locally with XAMPP
+
+For a local XAMPP installation at `C:\xampp`, run `setup_xampp.bat` once. It starts
+MySQL and Apache, creates/imports the database, enables Apache proxy support, and
+registers `xampp_apache.conf`.
+
+Install Python packages, start the Flask server, and then open the XAMPP URL:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+start_local.bat
+```
+
+- Public site: **http://localhost/**
+- Admin dashboard: **http://localhost/admin**
+- Direct Flask server: **http://127.0.0.1:5000/**
+
+The app uses XAMPP MySQL by default through `.env`. To use SQLite instead, set
+`DB_BACKEND=sqlite` in `.env`.
+
 ---
 
 ## What you can customize from the admin dashboard

@@ -26,7 +26,7 @@ INSERT INTO site_settings (setting_key, setting_value) VALUES
 ('established_year', '1986')
 ON DUPLICATE KEY UPDATE setting_key = setting_key;
 
-INSERT INTO fuel_prices (fuel_name, price, unit, display_order) VALUES
+INSERT INTO fuel_type (name, price, unit, display_order) VALUES
 ('Octane', 165.60, 'Litre', 1),
 ('Petrol', 160.60, 'Litre', 2),
 ('Diesel', 135.60, 'Litre', 3),
@@ -44,3 +44,37 @@ INSERT INTO testimonials (customer_name, message, rating) VALUES
 ('Rafiq Hasan', 'Quickest fill-up on the highway, and the attendants actually check your tyres without being asked.', 5),
 ('Nusrat Jahan', 'Clean forecourt, honest pricing, and the convenience store has saved me on more than one road trip.', 5),
 ('Imran Kabir', 'Switched here after the EV charger opened — reliable and never crowded.', 4);
+
+INSERT INTO fuel_station (name, address)
+SELECT 'Main Filling Station', 'Main Road, Bangladesh'
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE name='Main Filling Station');
+
+INSERT INTO customer (name, phone)
+SELECT 'Rafiq Hasan', '01710000001'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE name='Rafiq Hasan');
+
+INSERT INTO customer (name, phone)
+SELECT 'Nusrat Jahan', '01710000002'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE name='Nusrat Jahan');
+
+INSERT INTO employee (name, job_role, station_id)
+SELECT 'Karim Ahmed', 'Pump Attendant', station_id
+FROM fuel_station WHERE name='Main Filling Station'
+AND NOT EXISTS (SELECT 1 FROM employee WHERE name='Karim Ahmed');
+
+INSERT INTO employee (name, job_role, station_id)
+SELECT 'Salma Khatun', 'Cashier', station_id
+FROM fuel_station WHERE name='Main Filling Station'
+AND NOT EXISTS (SELECT 1 FROM employee WHERE name='Salma Khatun');
+
+INSERT INTO fuel_tank (capacity, level, station_id, type_id)
+SELECT 10000, 6500, fs.station_id, ft.type_id
+FROM fuel_station fs CROSS JOIN fuel_type ft
+WHERE fs.name='Main Filling Station' AND ft.name='Octane'
+AND NOT EXISTS (SELECT 1 FROM fuel_tank WHERE type_id=ft.type_id);
+
+INSERT INTO fuel_tank (capacity, level, station_id, type_id)
+SELECT 12000, 8000, fs.station_id, ft.type_id
+FROM fuel_station fs CROSS JOIN fuel_type ft
+WHERE fs.name='Main Filling Station' AND ft.name='Diesel'
+AND NOT EXISTS (SELECT 1 FROM fuel_tank WHERE type_id=ft.type_id);

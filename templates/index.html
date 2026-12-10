@@ -9,6 +9,7 @@
       content="{{ settings.get('station_name', 'Fuel Station') }} offers reliable fuel, fast service, and trusted support for drivers and travelers."
     />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public-modern.css') }}" />
   </head>
   <body>
     <div class="topbar">
@@ -26,7 +27,11 @@
         </div>
         <div class="header-contact">
           <p>Phone: {{ settings.get('phone', '01711363692, 01927969636') }}</p>
-          <a href="tel:01711363692" class="button button-primary">Call now</a>
+          <div class="header-actions">
+            <a href="tel:01711363692" class="button button-primary">Call now</a>
+            <button type="button" id="customer-account-button" class="button button-secondary">Customer Login</button>
+            <button type="button" id="customer-logout-button" class="button button-secondary" hidden>Logout</button>
+          </div>
         </div>
       </div>
     </header>
@@ -114,6 +119,64 @@
           <p id="form-status" class="form-status" aria-live="polite"></p>
         </form>
       </section>
+
+      <section class="feedback-section container" id="feedback">
+        <div>
+          <p class="tagline">Customer feedback</p>
+          <h3>Share your experience</h3>
+          <p>Visitors can submit feedback. Customers can log in to attach their account details.</p>
+        </div>
+        <form id="feedback-form" class="feedback-form">
+          <label for="feedback-rating">Rating</label>
+          <select id="feedback-rating" name="rating">
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Average</option>
+            <option value="2">2 - Poor</option>
+            <option value="1">1 - Very poor</option>
+          </select>
+          <textarea name="comment" rows="4" placeholder="Write your feedback" required></textarea>
+          <button type="submit" class="button button-primary">Submit feedback</button>
+          <p id="feedback-status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="live-stock-section container">
+        <div class="section-heading">
+          <div>
+            <p class="tagline">Real-time availability</p>
+            <h3>Fuel stock status</h3>
+          </div>
+          <span class="badge">Auto refreshes every 30 seconds</span>
+        </div>
+        <div id="live-stock" class="live-stock-grid">
+          <p>Loading live stock…</p>
+        </div>
+      </section>
+
+      <dialog id="customer-dialog" class="customer-dialog">
+        <div class="dialog-heading">
+          <div><p class="tagline">Customer portal</p><h3 id="customer-dialog-title">Login or Register</h3></div>
+          <button type="button" id="customer-dialog-close" class="dialog-close" aria-label="Close">×</button>
+        </div>
+        <div class="account-tabs">
+          <button type="button" id="show-login" class="active">Login</button>
+          <button type="button" id="show-register">Register</button>
+        </div>
+        <form id="customer-login-form" class="account-form">
+          <input name="username" placeholder="Username" required />
+          <input name="password" type="password" placeholder="Password" required />
+          <button type="submit" class="button button-primary">Login</button>
+        </form>
+        <form id="customer-register-form" class="account-form" hidden>
+          <input name="name" placeholder="Full name" required />
+          <input name="phone" placeholder="Phone number" />
+          <input name="username" placeholder="Choose a username" required />
+          <input name="password" type="password" minlength="6" placeholder="Password (6+ characters)" required />
+          <button type="submit" class="button button-primary">Create account</button>
+        </form>
+        <p id="customer-account-status" class="account-status" aria-live="polite"></p>
+      </dialog>
     </main>
 
     <footer class="site-footer">
