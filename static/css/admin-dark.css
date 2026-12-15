@@ -1,0 +1,25 @@
+body.admin-body, .admin-login-page {
+  background: #0b1117 !important;
+  color: #e8edf0;
+}
+.sidebar, .admin-header, .top-navigation { background: #111923 !important; color: #e8edf0; }
+.sidebar { border-right: 1px solid #263342; }
+.sidebar nav a { color: #b5bec5 !important; }
+.sidebar nav a:hover, .sidebar nav a.active { background: rgba(245, 166, 35, 0.14) !important; color: #fff !important; }
+.admin-main { background: #0b1117; }
+.section-heading h2, .admin-card, table, .top-navigation-brand h1 { color: #e8edf0; }
+.admin-card, .management-form input, .management-form select, .account-form input,
+.admin-login-box, .price-row, .live-stock-card {
+  background: #111923 !important;
+  border-color: #263342 !important;
+  color: #e8edf0;
+}
+.management-form input, .management-form select, .account-form input,
+.admin-login-box input { background: #0b1117 !important; border-color: #263342 !important; color: #e8edf0; }
+th { background: #172230 !important; color: #b8c2c9; }
+td { border-bottom-color: #263342 !important; }
+tbody tr:hover { background: #151f29 !important; }
+.dashboard-tab, .table-action { background: #172230; color: #e8edf0; border-color: #263342; }
+.dashboard-tab.active, .table-action:not(.danger), .management-form button,
+.admin-login-box button { background: #f5a623 !important; color: #111 !important; }
+.table-action.danger { background: #3a1717 !important; color: #ffaaa3 !important; }

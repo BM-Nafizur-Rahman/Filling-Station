@@ -264,7 +264,7 @@ def initialize_sqlite_database():
         conn.execute(
             """
             INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES
-                ('station_name', 'M/S Milon & Brothers Filling Station'),
+                ('station_name', 'M/S Milon & Brothers'),
                 ('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
                 ('phone', '01711363692, 01927969636'),
                 ('email', 'info@milonbrothersfuel.com'),
@@ -276,6 +276,11 @@ def initialize_sqlite_database():
                 ('map_embed_url', ''),
                 ('established_year', '1986')
             """
+        )
+
+        conn.execute(
+            "UPDATE site_settings SET setting_value = ? WHERE setting_key = 'station_name' AND setting_value = ?",
+            ('M/S Milon & Brothers', 'M/S Milon & Brothers Filling Station')
         )
 
         conn.execute(

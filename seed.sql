@@ -13,7 +13,7 @@ USE fuelstation;
 --     python create_admin.py admin YourStrongPassword "Station Manager"
 
 INSERT INTO site_settings (setting_key, setting_value) VALUES
-('station_name', 'M/S Milon & Brothers Filling Station'),
+('station_name', 'M/S Milon & Brothers'),
 ('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
 ('phone', '01711363692, 01927969636'),
 ('email', 'info@milonbrothersfuel.com'),
@@ -24,7 +24,7 @@ INSERT INTO site_settings (setting_key, setting_value) VALUES
 ('facebook_url', ''),
 ('map_embed_url', ''),
 ('established_year', '1986')
-ON DUPLICATE KEY UPDATE setting_key = setting_key;
+ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
 
 INSERT INTO fuel_type (name, price, unit, display_order) VALUES
 ('Octane', 165.60, 'Litre', 1),

@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ settings.get('station_name', 'Fuel Station') }}</title>
+    <title>M/S Milon &amp; Brothers</title>
     <meta
       name="description"
       content="{{ settings.get('station_name', 'Fuel Station') }} offers reliable fuel, fast service, and trusted support for drivers and travelers."
     />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/public-modern.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dark-theme.css') }}?v=20261212" />
   </head>
   <body>
     <div class="topbar">
@@ -23,7 +24,7 @@
       <div class="container header-inner">
         <div>
           <p class="eyebrow">Reliable fuel station</p>
-          <h1>{{ settings.get('station_name', 'Fuel Station') }}</h1>
+          <h1 id="station-name" style="color:#000000 !important">M/S Milon &amp; Brothers</h1>
         </div>
         <div class="header-contact">
           <p>Phone: {{ settings.get('phone', '01711363692, 01927969636') }}</p>
