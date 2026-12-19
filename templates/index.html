@@ -29,6 +29,7 @@
         <div class="header-contact">
           <p>Phone: {{ settings.get('phone', '01711363692, 01927969636') }}</p>
           <div class="header-actions">
+            <a href="{{ url_for('admin_dashboard') }}" class="button admin-entry">Admin Dashboard</a>
             <a href="tel:01711363692" class="button button-primary">Call now</a>
             <button type="button" id="customer-account-button" class="button button-secondary">Customer Login</button>
             <button type="button" id="customer-logout-button" class="button button-secondary" hidden>Logout</button>

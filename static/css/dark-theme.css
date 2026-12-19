@@ -38,6 +38,17 @@ body { background: #0b1117; color: #e8edf0; }
 .feedback-form textarea::placeholder, .account-form input::placeholder { color: #7f8a92; }
 .button-secondary, .dialog-close, .account-tabs button { background: #111923 !important; color: #e8edf0 !important; border-color: #263342; }
 .button-primary, .account-tabs button.active { background: #f5a623 !important; color: #111 !important; }
+.admin-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5a623;
+  border: 1px solid #f5a623;
+  color: #111 !important;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.admin-entry:hover { background: #ffc45c; border-color: #ffc45c; }
 .stock-bar { background: #263342; }
 .price-card { background: #111923; box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35); }
 .price-row { background: rgba(255, 255, 255, 0.055); }

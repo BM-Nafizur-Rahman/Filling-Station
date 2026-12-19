@@ -1,25 +1,33 @@
-"""
-Create or reset the admin login for FuelStation.
-
-Usage:
-    python create_admin.py <username> <password> ["Full Name"]
-
-Example:
-    python create_admin.py admin MyStrongPass123 "Station Manager"
-"""
+"""Create or reset an admin account from the trusted server terminal only."""
+import getpass
+import re
 import sys
+
 from werkzeug.security import generate_password_hash
 from app import app, get_db
 
 
 def main():
-    if len(sys.argv) < 3:
-        print(__doc__)
-        sys.exit(1)
+    if len(sys.argv) > 2:
+        print("Usage: python create_admin.py [username]")
+        print("Run without a password argument so it is not saved in terminal history.")
+        return 2
 
-    username = sys.argv[1]
-    password = sys.argv[2]
-    full_name = sys.argv[3] if len(sys.argv) > 3 else username
+    username = (sys.argv[1] if len(sys.argv) == 2 else input("Admin username: ")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,50}", username):
+        print("Username must be 3-50 characters: letters, numbers, dot, underscore or hyphen.")
+        return 2
+
+    full_name = input("Admin full name: ").strip() or username
+    password = getpass.getpass("New password (at least 12 characters): ")
+    confirmation = getpass.getpass("Confirm password: ")
+    if len(password) < 12:
+        print("Password must be at least 12 characters.")
+        return 2
+    if password != confirmation:
+        print("Passwords do not match.")
+        return 2
+
     password_hash = generate_password_hash(password)
 
     mysql_backend = app.config["DB_BACKEND"] == "mysql"
@@ -48,9 +56,13 @@ def main():
             print(f"Created new admin '{username}'.")
 
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

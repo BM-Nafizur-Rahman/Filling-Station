@@ -46,16 +46,20 @@ SECRET_KEY=some-long-random-string
 
 ## 5. Create your admin login
 
-Passwords are hashed, so the admin account is created with a script rather than
-written directly into SQL:
+Passwords are hashed. Admin accounts cannot be registered from the website; only
+someone with trusted access to the project/server terminal can create or reset one.
+Run the script without a password argument so it prompts for the password securely:
 
-```bash
-python create_admin.py admin YourStrongPassword "Station Manager"
+```powershell
+python create_admin.py
 ```
+
+Follow the prompts for a username, name, and password. Use a password with at
+least 12 characters. Do not share the server terminal or admin credentials.
 
 ## 6. Run it
 
-```bash
+```powershell
 python app.py
 ```
 

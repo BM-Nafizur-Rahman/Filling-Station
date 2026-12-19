@@ -863,3 +863,7 @@ def api_feedback():
         (rating, comment, cust_id), fetch=None,
     )
     return jsonify({"ok": True, "message": "Thank you — your feedback has been submitted."})
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)

@@ -12,6 +12,7 @@
     <main class="admin-login-box">
       <h1>Fuel Station Admin</h1>
       <p class="subtext">Sign in to manage station information and prices.</p>
+      <p class="subtext">Admin registration is disabled on this website. If you need access, contact the station owner. Only an authorized operator can create or reset an admin account from the server terminal.</p>
 
       {% with messages = get_flashed_messages() %}
         {% if messages %}
@@ -32,6 +33,7 @@
 
         <button type="submit">Login</button>
       </form>
+      <p class="subtext"><a href="{{ url_for('index') }}">Back to the public website</a></p>
     </main>
   </body>
 </html>
