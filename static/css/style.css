@@ -395,6 +395,10 @@ img {
   gap: 0.75rem;
 }
 
+.account-form[hidden] {
+  display: none;
+}
+
 .feedback-form select,
 .feedback-form textarea,
 .account-form input {

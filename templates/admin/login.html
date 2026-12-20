@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard-modern.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-dark.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/brand-ui.css') }}?v=20261220-7" />
   </head>
   <body class="admin-login-page">
     <main class="admin-login-box">
@@ -35,5 +36,6 @@
       </form>
       <p class="subtext"><a href="{{ url_for('index') }}">Back to the public website</a></p>
     </main>
+    <script src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
   </body>
 </html>

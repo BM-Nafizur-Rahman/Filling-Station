@@ -1,0 +1,463 @@
+.customer-dialog {
+  width: min(460px, calc(100% - 28px));
+  padding: 2rem;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.28);
+  animation: account-enter 0.24s ease-out both;
+}
+
+.customer-dialog::backdrop {
+  background: rgba(5, 13, 10, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.dialog-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.account-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  background: linear-gradient(145deg, var(--green), var(--green2));
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(31, 147, 104, 0.24);
+}
+
+.dialog-heading .tagline {
+  margin: 0 0 0.25rem;
+  font-size: 0.66rem;
+}
+
+.dialog-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.65rem;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.account-description {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.dialog-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.account-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.account-form[hidden] {
+  display: none;
+}
+
+.account-form label {
+  margin-top: 0.35rem;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.account-form label span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.account-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.account-form input:focus {
+  outline: none;
+  border-color: var(--green2);
+  box-shadow: 0 0 0 4px rgba(31, 147, 104, 0.13);
+}
+
+.account-form input::placeholder {
+  color: var(--muted);
+}
+
+.account-form .button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 0.7rem;
+  border-radius: 13px;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.account-mode-prompt {
+  margin: 1.35rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.account-mode-prompt button {
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.account-mode-prompt button:hover {
+  text-decoration: underline;
+}
+
+.account-status {
+  min-height: 1.2rem;
+  margin: 0.75rem 0 0;
+  color: var(--green);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.customer-signed-in {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 1.25rem 1rem 0.5rem;
+  text-align: center;
+}
+
+.customer-signed-in[hidden] {
+  display: none;
+}
+
+.account-signed-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(31, 147, 104, 0.12);
+  color: var(--green2);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.customer-signed-in .tagline,
+.customer-signed-in h4,
+.customer-signed-in p {
+  margin: 0;
+}
+
+.customer-signed-in h4 {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.customer-signed-in > p:not(.tagline) {
+  color: var(--muted);
+}
+
+.customer-signed-in .button {
+  min-width: 150px;
+  margin-top: 0.6rem;
+}
+
+.contact-call-button {
+  margin-top: 0.5rem;
+}
+
+.customer-dialog.customer-dialog-logged-in {
+  width: min(940px, calc(100% - 28px));
+  max-height: 92vh;
+  overflow-y: auto;
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--card);
+}
+
+.customer-dialog-logged-in .button-secondary {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+.customer-dialog-logged-in .customer-signed-in {
+  justify-items: stretch;
+  text-align: left;
+}
+
+.customer-dialog-logged-in .customer-signed-in > .account-signed-icon,
+.customer-dialog-logged-in .customer-signed-in > .tagline,
+.customer-dialog-logged-in .customer-signed-in > h4 {
+  justify-self: center;
+  text-align: center;
+}
+
+.customer-portal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  margin: 0.75rem 0;
+  text-align: left;
+}
+
+.portal-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.portal-card h4,
+.portal-card h5 {
+  margin: 0 0 0.7rem;
+  color: var(--ink);
+}
+
+.portal-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.portal-card-heading h4 {
+  margin: 0;
+}
+
+.portal-card-heading .button {
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.portal-card p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.portal-wide {
+  grid-column: 1 / -1;
+}
+
+.portal-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.portal-form-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.portal-form-actions .button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.portal-form label,
+.history-filter label {
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.portal-form input,
+.portal-form select,
+.portal-form textarea,
+.history-filter input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+}
+
+.portal-form input[readonly] {
+  cursor: default;
+}
+
+.portal-form .button,
+.history-filter .button {
+  min-height: 42px;
+  padding: 0.6rem 0.8rem;
+}
+
+.portal-status {
+  min-height: 1rem;
+  margin: 0;
+  color: var(--green);
+  font-size: 0.82rem;
+}
+
+.portal-list-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.83rem;
+}
+
+.portal-list-item span,
+.review-state {
+  color: var(--muted);
+}
+
+.history-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.history-summary > div {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.history-summary span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.history-summary strong {
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.history-filter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  align-items: end;
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+}
+
+.history-filter label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.portal-table-wrap {
+  overflow-x: auto;
+}
+
+.portal-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.portal-table-wrap th,
+.portal-table-wrap td {
+  padding: 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.portal-table-wrap th {
+  color: var(--muted);
+}
+
+.customer-dialog-logged-in > #customer-logout-button {
+  justify-self: center;
+}
+
+@keyframes account-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .customer-dialog {
+    padding: 1.35rem;
+  }
+
+  .account-mark {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .dialog-heading h3 {
+    font-size: 1.4rem;
+  }
+
+  .customer-portal {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-wide {
+    grid-column: auto;
+  }
+
+  .history-filter {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-dialog {
+    animation: none;
+  }
+}

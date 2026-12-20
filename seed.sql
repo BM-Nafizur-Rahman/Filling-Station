@@ -17,7 +17,7 @@ INSERT INTO site_settings (setting_key, setting_value) VALUES
 ('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
 ('phone', '01711363692, 01927969636'),
 ('email', 'info@milonbrothersfuel.com'),
-('address', 'Main Road, Bangladesh'),
+('address', 'Talshari, Benapole, Jashore'),
 ('open_hours', 'Open daily from 6:00 AM to 10:00 PM'),
 ('accent_color', '#F59E0B'),
 ('secondary_color', '#1E3A8A'),
@@ -46,7 +46,7 @@ INSERT INTO testimonials (customer_name, message, rating) VALUES
 ('Imran Kabir', 'Switched here after the EV charger opened — reliable and never crowded.', 4);
 
 INSERT INTO fuel_station (name, address)
-SELECT 'Main Filling Station', 'Main Road, Bangladesh'
+SELECT 'Main Filling Station', 'Talshari, Benapole, Jashore'
 WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE name='Main Filling Station');
 
 INSERT INTO customer (name, phone)

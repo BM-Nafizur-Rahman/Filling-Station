@@ -155,6 +155,46 @@ CREATE TABLE IF NOT EXISTS feedback (
     CONSTRAINT chk_feedback_rating CHECK (rating BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS delivery_orders (
+    order_id INT AUTO_INCREMENT PRIMARY KEY,
+    cust_id INT NOT NULL,
+    type_id INT NOT NULL,
+    vehicle_id INT NULL,
+    quantity DECIMAL(12,2) NOT NULL,
+    unit VARCHAR(20) NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+    total_amount DECIMAL(12,2) NOT NULL,
+    delivery_area VARCHAR(100) NOT NULL,
+    delivery_address VARCHAR(255) NOT NULL,
+    delivery_phone VARCHAR(30) NOT NULL,
+    payment_method VARCHAR(30) NOT NULL DEFAULT 'Cash on delivery',
+    status VARCHAR(30) NOT NULL DEFAULT 'confirmed',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_delivery_order_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+    CONSTRAINT fk_delivery_order_fuel FOREIGN KEY (type_id) REFERENCES fuel_type(type_id),
+    CONSTRAINT fk_delivery_order_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicle(veh_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS delivery_order_stock (
+    allocation_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    tank_id INT NOT NULL,
+    quantity DECIMAL(12,2) NOT NULL,
+    CONSTRAINT fk_delivery_stock_order FOREIGN KEY (order_id) REFERENCES delivery_orders(order_id),
+    CONSTRAINT fk_delivery_stock_tank FOREIGN KEY (tank_id) REFERENCES fuel_tank(tank_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS customer_reviews (
+    review_id INT AUTO_INCREMENT PRIMARY KEY,
+    cust_id INT NOT NULL,
+    rating TINYINT NOT NULL,
+    comment TEXT NOT NULL,
+    is_approved TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_customer_review_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+    CONSTRAINT chk_customer_review_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS site_settings (
     setting_key VARCHAR(100) PRIMARY KEY,
     setting_value TEXT,

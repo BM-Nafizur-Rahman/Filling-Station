@@ -263,6 +263,63 @@ th {
   color: #991b1b;
 }
 
+.admin-live-stock-section {
+  margin: 1.25rem 0;
+}
+
+.admin-live-stock-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-live-stock-heading h4 {
+  margin: 0;
+  color: var(--dark);
+}
+
+.admin-live-stock-heading .eyebrow {
+  margin: 0 0 0.25rem;
+}
+
+.admin-live-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-live-stock-card {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.admin-live-stock-card > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-stock-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.admin-stock-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
 .admin-card h3 {
   margin-top: 1.25rem;
 }

@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/public-modern.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dark-theme.css') }}?v=20261212" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/customer-account.css') }}?v=20261220-2" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/brand-ui.css') }}?v=20261220-7" />
   </head>
   <body>
     <div class="topbar">
@@ -24,15 +26,13 @@
       <div class="container header-inner">
         <div>
           <p class="eyebrow">Reliable fuel station</p>
-          <h1 id="station-name" style="color:#000000 !important">M/S Milon &amp; Brothers</h1>
+          <h1 id="station-name">M/S Milon &amp; Brothers</h1>
         </div>
         <div class="header-contact">
-          <p>Phone: {{ settings.get('phone', '01711363692, 01927969636') }}</p>
           <div class="header-actions">
-            <a href="{{ url_for('admin_dashboard') }}" class="button admin-entry">Admin Dashboard</a>
-            <a href="tel:01711363692" class="button button-primary">Call now</a>
-            <button type="button" id="customer-account-button" class="button button-secondary">Customer Login</button>
-            <button type="button" id="customer-logout-button" class="button button-secondary" hidden>Logout</button>
+            <a href="{{ url_for('admin_dashboard') }}" class="button admin-entry">Admin</a>
+            <button type="button" id="customer-account-button" class="button button-secondary">Customer</button>
+            <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"></button>
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@
 
         <article class="info-box">
           <h3>Location</h3>
-          <p>{{ settings.get('address', 'Main Road, Bangladesh') }}</p>
+          <p>{{ settings.get('address', 'Talshari, Benapole, Jashore') }}</p>
           <p><strong>Hours:</strong> {{ settings.get('open_hours', 'Open daily') }}</p>
           <p><strong>Email:</strong> {{ settings.get('email', 'info@milonbrothersfuel.com') }}</p>
         </article>
@@ -107,8 +107,9 @@
           <div class="contact-list">
             <p><strong>Phone:</strong> {{ settings.get('phone', '01711363692, 01927969636') }}</p>
             <p><strong>Email:</strong> {{ settings.get('email', 'info@milonbrothersfuel.com') }}</p>
-            <p><strong>Address:</strong> {{ settings.get('address', 'Main Road, Bangladesh') }}</p>
+            <p><strong>Address:</strong> {{ settings.get('address', 'Talshari, Benapole, Jashore') }}</p>
           </div>
+          <a href="tel:01711363692" class="button button-primary contact-call-button">Call now</a>
         </div>
 
         <form id="contact-form" class="contact-form" novalidate>
@@ -122,61 +123,152 @@
         </form>
       </section>
 
-      <section class="feedback-section container" id="feedback">
-        <div>
-          <p class="tagline">Customer feedback</p>
-          <h3>Share your experience</h3>
-          <p>Visitors can submit feedback. Customers can log in to attach their account details.</p>
-        </div>
-        <form id="feedback-form" class="feedback-form">
-          <label for="feedback-rating">Rating</label>
-          <select id="feedback-rating" name="rating">
-            <option value="5">5 - Excellent</option>
-            <option value="4">4 - Good</option>
-            <option value="3">3 - Average</option>
-            <option value="2">2 - Poor</option>
-            <option value="1">1 - Very poor</option>
-          </select>
-          <textarea name="comment" rows="4" placeholder="Write your feedback" required></textarea>
-          <button type="submit" class="button button-primary">Submit feedback</button>
-          <p id="feedback-status" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section class="live-stock-section container">
-        <div class="section-heading">
-          <div>
-            <p class="tagline">Real-time availability</p>
-            <h3>Fuel stock status</h3>
-          </div>
-          <span class="badge">Auto refreshes every 30 seconds</span>
-        </div>
-        <div id="live-stock" class="live-stock-grid">
-          <p>Loading live stock…</p>
-        </div>
-      </section>
-
       <dialog id="customer-dialog" class="customer-dialog">
         <div class="dialog-heading">
-          <div><p class="tagline">Customer portal</p><h3 id="customer-dialog-title">Login or Register</h3></div>
+          <div class="dialog-brand">
+            <span class="account-mark" aria-hidden="true">M</span>
+            <div>
+              <p class="tagline">Customer portal</p>
+              <h3 id="customer-dialog-title">Welcome back</h3>
+              <p id="customer-dialog-description" class="account-description">Sign in to your customer account.</p>
+            </div>
+          </div>
           <button type="button" id="customer-dialog-close" class="dialog-close" aria-label="Close">×</button>
         </div>
-        <div class="account-tabs">
-          <button type="button" id="show-login" class="active">Login</button>
-          <button type="button" id="show-register">Register</button>
-        </div>
+        <section id="customer-signed-in" class="customer-signed-in" hidden>
+          <span class="account-signed-icon" aria-hidden="true">✓</span>
+          <p class="tagline">Account active</p>
+          <h4>Signed in as <span id="customer-signed-in-name"></span></h4>
+          <div class="customer-portal">
+            <section class="portal-card">
+              <div class="portal-card-heading">
+                <h4>My profile</h4>
+                <button type="button" id="customer-profile-edit" class="button button-secondary">Edit</button>
+              </div>
+              <form id="customer-profile-form" class="portal-form">
+                <label for="customer-profile-name">Name</label>
+                <input id="customer-profile-name" name="name" required maxlength="100" readonly />
+                <label for="customer-profile-phone">Phone</label>
+                <input id="customer-profile-phone" name="phone" type="tel" maxlength="30" readonly />
+                <div class="portal-form-actions">
+                  <button type="submit" id="customer-profile-save" class="button button-primary" hidden>Save changes</button>
+                  <button type="button" id="customer-profile-cancel" class="button button-secondary" hidden>Cancel</button>
+                </div>
+                <p id="customer-profile-status" class="portal-status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="portal-card">
+              <h4>Change password</h4>
+              <form id="customer-password-form" class="portal-form">
+                <label for="customer-current-password">Current password</label>
+                <input id="customer-current-password" name="current_password" type="password" autocomplete="current-password" required />
+                <label for="customer-new-password">New password</label>
+                <input id="customer-new-password" name="new_password" type="password" autocomplete="new-password" minlength="6" required />
+                <label for="customer-confirm-password">Confirm new password</label>
+                <input id="customer-confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="6" required />
+                <button type="submit" class="button button-primary">Change password</button>
+                <p id="customer-password-status" class="portal-status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="portal-card">
+              <h4>My vehicles</h4>
+              <div id="customer-vehicles-list" class="portal-list">Loading vehicles...</div>
+              <form id="customer-vehicle-form" class="portal-form">
+                <label for="customer-vehicle-plate">Vehicle registration / plate</label>
+                <input id="customer-vehicle-plate" name="plate_no" required maxlength="30" />
+                <label for="customer-vehicle-model">Vehicle model</label>
+                <input id="customer-vehicle-model" name="model" placeholder="e.g. Toyota Corolla" required maxlength="50" />
+                <button type="submit" class="button button-primary">Add vehicle</button>
+                <p id="customer-vehicle-status" class="portal-status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="portal-card portal-wide">
+              <h4>Fuel purchase history</h4>
+              <div class="history-summary">
+                <div><span>Since your first recorded purchase</span><div id="customer-history-totals">Loading...</div></div>
+                <div><span>Total purchases</span><strong id="customer-history-count">0</strong></div>
+              </div>
+              <form id="customer-history-filter" class="history-filter">
+                <label>From <input type="date" name="start" /></label>
+                <label>To <input type="date" name="end" /></label>
+                <button type="submit" class="button button-secondary">Filter dates</button>
+                <button type="reset" class="button button-secondary">Clear</button>
+              </form>
+              <div class="portal-table-wrap">
+                <table><thead><tr><th>Date</th><th>Fuel</th><th>Quantity</th><th>Daily total</th></tr></thead>
+                  <tbody id="customer-history-list"><tr><td colspan="4">Loading history...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="portal-card">
+              <h4>Order fuel for home delivery</h4>
+              <p>Delivery is available within Benapole Municipality. Payment: cash on delivery.</p>
+              <form id="customer-order-form" class="portal-form">
+                <label for="customer-order-fuel">Fuel type</label>
+                <select id="customer-order-fuel" name="type_id" required><option value="">Loading fuel types...</option></select>
+                <label for="customer-order-quantity">Quantity</label>
+                <input id="customer-order-quantity" name="quantity" type="number" step="0.01" min="0.01" max="10000" required />
+                <label for="customer-order-vehicle">Vehicle (optional)</label>
+                <select id="customer-order-vehicle" name="vehicle_id"><option value="">No vehicle selected</option></select>
+                <label for="customer-order-area">Delivery area</label>
+                <select id="customer-order-area" name="delivery_area" required>
+                  <option value="Benapole Municipality">Benapole Municipality</option>
+                </select>
+                <label for="customer-order-phone">Delivery phone</label>
+                <input id="customer-order-phone" name="delivery_phone" type="tel" required maxlength="30" />
+                <label for="customer-order-address">Full delivery address in Benapole Municipality</label>
+                <textarea id="customer-order-address" name="delivery_address" rows="3" required maxlength="255"></textarea>
+                <button type="submit" class="button button-primary">Place confirmed order</button>
+                <p id="customer-order-status" class="portal-status" aria-live="polite"></p>
+              </form>
+              <h5>My orders</h5>
+              <div id="customer-orders-list" class="portal-list">Loading orders...</div>
+            </section>
+
+            <section class="portal-card">
+              <h4>Write a review</h4>
+              <p>Reviews are published on the homepage after admin approval.</p>
+              <form id="customer-review-form" class="portal-form">
+                <label for="customer-review-rating">Rating</label>
+                <select id="customer-review-rating" name="rating">
+                  <option value="5">5 - Excellent</option><option value="4">4 - Good</option>
+                  <option value="3">3 - Average</option><option value="2">2 - Poor</option>
+                  <option value="1">1 - Very poor</option>
+                </select>
+                <label for="customer-review-comment">Your review</label>
+                <textarea id="customer-review-comment" name="comment" rows="4" maxlength="2000" required></textarea>
+                <button type="submit" class="button button-primary">Submit review</button>
+                <p id="customer-review-status" class="portal-status" aria-live="polite"></p>
+              </form>
+              <h5>My submitted reviews</h5>
+              <div id="customer-reviews-list" class="portal-list">Loading reviews...</div>
+            </section>
+          </div>
+          <button type="button" id="customer-logout-button" class="button button-secondary">Log out</button>
+        </section>
         <form id="customer-login-form" class="account-form">
-          <input name="username" placeholder="Username" required />
-          <input name="password" type="password" placeholder="Password" required />
-          <button type="submit" class="button button-primary">Login</button>
+          <label for="customer-login-username">Username</label>
+          <input id="customer-login-username" name="username" autocomplete="username" placeholder="Enter your username" required />
+          <label for="customer-login-password">Password</label>
+          <input id="customer-login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <button type="submit" class="button button-primary">Log in</button>
         </form>
         <form id="customer-register-form" class="account-form" hidden>
-          <input name="name" placeholder="Full name" required />
-          <input name="phone" placeholder="Phone number" />
-          <input name="username" placeholder="Choose a username" required />
-          <input name="password" type="password" minlength="6" placeholder="Password (6+ characters)" required />
-          <button type="submit" class="button button-primary">Create account</button>
+          <label for="customer-register-name">Full name</label>
+          <input id="customer-register-name" name="name" autocomplete="name" placeholder="Your full name" required />
+          <label for="customer-register-phone">Phone number <span>(optional)</span></label>
+          <input id="customer-register-phone" name="phone" type="tel" autocomplete="tel" placeholder="Your phone number" />
+          <label for="customer-register-username">Username</label>
+          <input id="customer-register-username" name="username" autocomplete="username" placeholder="Choose a username" required />
+          <label for="customer-register-password">Password</label>
+          <input id="customer-register-password" name="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required />
+          <button type="submit" class="button button-primary">Create my account</button>
         </form>
+        <p class="account-mode-prompt"><span id="account-mode-prompt-text">New to Milon &amp; Brothers?</span> <button type="button" id="account-mode-switch">Create a new account</button></p>
         <p id="customer-account-status" class="account-status" aria-live="polite"></p>
       </dialog>
     </main>
@@ -184,10 +276,10 @@
     <footer class="site-footer">
       <div class="container footer-inner">
         <p>© {{ year }} {{ settings.get('station_name', 'Fuel Station') }}</p>
-        <a href="/admin">Admin dashboard</a>
       </div>
     </footer>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
   </body>
 </html>

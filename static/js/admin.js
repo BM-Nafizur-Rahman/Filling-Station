@@ -15,6 +15,25 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
 }
 
+function renderAdminLiveStock(prices, stock) {
+  const stockByType = new Map();
+  stock.forEach((tank) => {
+    const typeId = String(tank.type_id || '');
+    if (!typeId) return;
+    const totals = stockByType.get(typeId) || { level: 0, capacity: 0 };
+    totals.level += Number(tank.level || 0);
+    totals.capacity += Number(tank.capacity || 0);
+    stockByType.set(typeId, totals);
+  });
+
+  const panel = document.getElementById('admin-live-stock');
+  panel.innerHTML = prices.length ? prices.map((fuel) => {
+    const totals = stockByType.get(String(fuel.id)) || { level: 0, capacity: 0 };
+    const percentage = totals.capacity ? Math.round((totals.level / totals.capacity) * 100) : 0;
+    return `<article class="admin-live-stock-card"><div><strong>${escapeHtml(fuel.fuel_name)}</strong><span>${percentage}% available</span></div><div class="admin-stock-bar"><span style="width:${Math.min(percentage, 100)}%"></span></div></article>`;
+  }).join('') : '<p>No active fuel types found.</p>';
+}
+
 async function loadCustomers() {
   const rows = await api('/admin/api/customers');
   const panel = document.getElementById('customers-panel');
@@ -32,6 +51,7 @@ async function loadFuel() {
     api('/admin/api/fuel-prices'),
     api('/admin/api/fuel-stock'),
   ]);
+  renderAdminLiveStock(prices, stock);
 
   const pricesPanel = document.getElementById('fuel-prices-panel');
   pricesPanel.innerHTML = prices.length ? prices.map((row) => `
@@ -51,6 +71,19 @@ async function loadFuel() {
   }).join('') : '<tr><td colspan="6">No fuel tanks found.</td></tr>';
 }
 
+async function refreshAdminLiveStock() {
+  const panel = document.getElementById('admin-live-stock');
+  try {
+    const [prices, stock] = await Promise.all([
+      api('/admin/api/fuel-prices'),
+      api('/admin/api/fuel-stock'),
+    ]);
+    renderAdminLiveStock(prices, stock);
+  } catch (error) {
+    panel.textContent = `Unable to refresh fuel stock: ${error.message}`;
+  }
+}
+
 async function loadStaff() {
   const data = await api('/admin/api/staff');
   const staffPanel = document.getElementById('staff-panel');
@@ -63,8 +96,39 @@ async function loadStaff() {
     <tr><td>${row.admin_id}</td><td>${escapeHtml(row.username)}</td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.phone)}</td></tr>`).join('') : '<tr><td colspan="4">No admin accounts found.</td></tr>';
 }
 
+async function loadDeliveryOrders() {
+  const rows = await api('/admin/api/delivery-orders');
+  document.getElementById('delivery-orders-panel').innerHTML = rows.length ? rows.map((order) => {
+    const closed = ['cancelled', 'delivered'].includes(order.status);
+    const statuses = ['confirmed', 'preparing', 'out for delivery', 'delivered', 'cancelled'];
+    return `<tr><td>#${order.order_id}<br>${escapeHtml(order.created_at)}</td>
+      <td>${escapeHtml(order.customer_name)}<br>${escapeHtml(order.delivery_phone)}</td>
+      <td>${escapeHtml(order.fuel_name)}</td><td>${Number(order.quantity).toFixed(2)} ${escapeHtml(order.unit)}</td>
+      <td>${Number(order.total_amount).toFixed(2)} Tk<br>${escapeHtml(order.payment_method)}</td>
+      <td>${escapeHtml(order.delivery_area)}<br>${escapeHtml(order.delivery_address)}</td>
+      <td>${escapeHtml(order.status)}</td><td><select data-order-status="${order.order_id}" ${closed ? 'disabled' : ''}>
+        ${statuses.map((status) => `<option value="${status}" ${status === order.status ? 'selected' : ''}>${escapeHtml(status)}</option>`).join('')}
+      </select><button type="button" class="table-action" data-save-order="${order.order_id}" ${closed ? 'disabled' : ''}>Save</button></td></tr>`;
+  }).join('') : '<tr><td colspan="8">No delivery orders yet.</td></tr>';
+}
+
+async function loadCustomerReviews() {
+  const rows = await api('/admin/api/customer-reviews');
+  document.getElementById('customer-reviews-panel').innerHTML = rows.length ? rows.map((review) => {
+    const approved = Number(review.is_approved) === 1;
+    return `<tr><td>${escapeHtml(review.customer_name)}</td><td>${'★'.repeat(Number(review.rating))}</td>
+      <td>${escapeHtml(review.comment)}</td><td>${escapeHtml(review.created_at)}</td>
+      <td>${approved ? 'Published' : 'Waiting approval'}</td>
+      <td><button type="button" class="table-action ${approved ? 'danger' : ''}" data-review-id="${review.review_id}" data-review-approved="${approved ? '1' : '0'}">${approved ? 'Hide' : 'Approve'}</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6">No customer reviews submitted.</td></tr>';
+}
+
+async function loadCustomerOperations() {
+  await Promise.all([loadDeliveryOrders(), loadCustomerReviews()]);
+}
+
 async function reloadAll() {
-  await Promise.all([loadCustomers(), loadFuel(), loadStaff()]).catch((error) => alert(error.message));
+  await Promise.all([loadCustomers(), loadFuel(), loadStaff(), loadCustomerOperations()]).catch((error) => alert(error.message));
 }
 
 document.getElementById('customer-form').addEventListener('submit', async (event) => {
@@ -131,6 +195,20 @@ document.addEventListener('click', async (event) => {
   if (target.dataset.deleteStaff && confirm('Delete this staff record?')) {
     await api(`/admin/api/staff/${target.dataset.deleteStaff}`, { method: 'DELETE' }); await loadStaff();
   }
+  if (target.dataset.saveOrder) {
+    const select = document.querySelector(`[data-order-status="${target.dataset.saveOrder}"]`);
+    await api(`/admin/api/delivery-orders/${target.dataset.saveOrder}`, {
+      method: 'PUT', body: JSON.stringify({ status: select.value }),
+    });
+    await loadDeliveryOrders();
+  }
+  if (target.dataset.reviewId) {
+    const currentlyApproved = target.dataset.reviewApproved === '1';
+    await api(`/admin/api/customer-reviews/${target.dataset.reviewId}`, {
+      method: 'PUT', body: JSON.stringify({ is_approved: !currentlyApproved }),
+    });
+    await loadCustomerReviews();
+  }
 });
 
 const dashboardTabs = document.querySelectorAll('[data-dashboard-tab]');
@@ -168,3 +246,4 @@ document.querySelectorAll('[data-dashboard-nav]').forEach((link) => {
 showDashboardSection('customer');
 
 reloadAll();
+window.setInterval(refreshAdminLiveStock, 30000);

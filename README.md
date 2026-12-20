@@ -94,6 +94,10 @@ No code changes needed for day-to-day updates:
 
 - **Fuel Prices** — add/edit/hide fuel or gas grades and their per-unit price; shown
   live on the homepage's pump-display card.
+- **Fuel Stock** — update tank levels and capacities; customer delivery orders reserve
+  stock, and cancelling an order restores its reserved quantity.
+- **Delivery Orders** — view customer orders and update their fulfilment status.
+- **Customer Reviews** — approve or hide customer-submitted reviews on the homepage.
 - **Services** — add/edit/hide services (car wash, tyre check, EV charging, etc.),
   each with a title, description and icon.
 - **Testimonials** — manage customer reviews shown on the homepage.
@@ -102,6 +106,19 @@ No code changes needed for day-to-day updates:
   Facebook link, and the site's two theme colors (accent + secondary) — change
   these and the whole site's look updates instantly.
 - **Security** — change the admin password.
+
+## Customer accounts
+
+Customers can register or log in from the homepage's **Customer** button. Their
+account includes profile and vehicle details, recorded fuel-sale history with
+date filters and lifetime totals per fuel type, and home-delivery ordering with
+cash on delivery in Benapole Municipality. Orders are confirmed immediately,
+reserve available tank stock, and appear in the admin dashboard; cancelling an
+order restores the reserved stock. Customer reviews stay private until an admin
+approves them for the homepage. Purchase history only includes fuel sales already
+recorded against that customer's account. The application creates the customer
+feature tables automatically at startup for existing MySQL installations; fresh
+installations also get them from `schema.sql`.
 
 ## Project structure
 

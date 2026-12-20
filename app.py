@@ -16,6 +16,7 @@ See README.md for full setup + default admin credentials.
 
 from functools import wraps
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 import os
 import sqlite3
 
@@ -31,6 +32,7 @@ from config import Config
 
 app = Flask(__name__)
 app.config.from_object(Config)
+DELIVERY_AREA = "Benapole Municipality"
 
 
 def normalize_sqlite_sql(sql):
@@ -41,6 +43,11 @@ def normalize_sqlite_sql(sql):
         "ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value",
     )
     return sqlite_sql
+
+
+def execute_sql(cursor, sql, params=None):
+    sql_to_run = normalize_sqlite_sql(sql) if app.config["DB_BACKEND"] == "sqlite" else sql
+    return cursor.execute(sql_to_run, params or ())
 
 
 def initialize_sqlite_database():
@@ -239,6 +246,45 @@ def initialize_sqlite_database():
                 is_read INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+
+            CREATE TABLE IF NOT EXISTS delivery_orders (
+                order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cust_id INTEGER NOT NULL,
+                type_id INTEGER NOT NULL,
+                vehicle_id INTEGER,
+                quantity REAL NOT NULL,
+                unit TEXT NOT NULL,
+                unit_price REAL NOT NULL,
+                total_amount REAL NOT NULL,
+                delivery_area TEXT NOT NULL,
+                delivery_address TEXT NOT NULL,
+                delivery_phone TEXT NOT NULL,
+                payment_method TEXT NOT NULL DEFAULT 'Cash on delivery',
+                status TEXT NOT NULL DEFAULT 'confirmed',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+                FOREIGN KEY (type_id) REFERENCES fuel_type(type_id),
+                FOREIGN KEY (vehicle_id) REFERENCES vehicle(veh_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS delivery_order_stock (
+                allocation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER NOT NULL,
+                tank_id INTEGER NOT NULL,
+                quantity REAL NOT NULL,
+                FOREIGN KEY (order_id) REFERENCES delivery_orders(order_id),
+                FOREIGN KEY (tank_id) REFERENCES fuel_tank(tank_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS customer_reviews (
+                review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cust_id INTEGER NOT NULL,
+                rating INTEGER NOT NULL,
+                comment TEXT NOT NULL,
+                is_approved INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (cust_id) REFERENCES customer(cust_id)
+            );
             """
         )
 
@@ -268,7 +314,7 @@ def initialize_sqlite_database():
                 ('tagline', 'Trusted fuel, service, and roadside support since 1986.'),
                 ('phone', '01711363692, 01927969636'),
                 ('email', 'info@milonbrothersfuel.com'),
-                ('address', 'Main Road, Bangladesh'),
+                ('address', 'Talshari, Benapole, Jashore'),
                 ('open_hours', 'Open daily from 6:00 AM to 10:00 PM'),
                 ('accent_color', '#F59E0B'),
                 ('secondary_color', '#1E3A8A'),
@@ -305,7 +351,7 @@ def initialize_sqlite_database():
         )
         conn.execute(
             """INSERT INTO fuel_station (name, address)
-                SELECT 'Main Filling Station', 'Main Road, Bangladesh'
+                SELECT 'Main Filling Station', 'Talshari, Benapole, Jashore'
                 WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE name='Main Filling Station')"""
         )
         conn.execute(
@@ -375,16 +421,16 @@ def query(sql, params=None, fetch="all"):
     conn = get_db()
     try:
         cur = conn.cursor()
-        sql_to_run = normalize_sqlite_sql(sql) if app.config["DB_BACKEND"] == "sqlite" else sql
-        cur.execute(sql_to_run, params or ())
+        execute_sql(cur, sql, params)
 
         if app.config["DB_BACKEND"] == "sqlite":
             conn.commit()
 
         if fetch == "all":
-            return cur.fetchall()
+            return [dict(row) for row in cur.fetchall()]
         if fetch == "one":
-            return cur.fetchone()
+            row = cur.fetchone()
+            return dict(row) if row is not None else None
         if sql.strip().upper().startswith("INSERT"):
             return cur.lastrowid
         return cur.rowcount
@@ -400,6 +446,63 @@ def get_settings():
 initialize_sqlite_database()
 
 
+def initialize_customer_feature_tables():
+    if app.config["DB_BACKEND"] != "mysql":
+        return
+
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """CREATE TABLE IF NOT EXISTS delivery_orders (
+                order_id INT AUTO_INCREMENT PRIMARY KEY,
+                cust_id INT NOT NULL,
+                type_id INT NOT NULL,
+                vehicle_id INT NULL,
+                quantity DECIMAL(12,2) NOT NULL,
+                unit VARCHAR(20) NOT NULL,
+                unit_price DECIMAL(10,2) NOT NULL,
+                total_amount DECIMAL(12,2) NOT NULL,
+                delivery_area VARCHAR(100) NOT NULL,
+                delivery_address VARCHAR(255) NOT NULL,
+                delivery_phone VARCHAR(30) NOT NULL,
+                payment_method VARCHAR(30) NOT NULL DEFAULT 'Cash on delivery',
+                status VARCHAR(30) NOT NULL DEFAULT 'confirmed',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_delivery_order_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+                CONSTRAINT fk_delivery_order_fuel FOREIGN KEY (type_id) REFERENCES fuel_type(type_id),
+                CONSTRAINT fk_delivery_order_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicle(veh_id)
+            ) ENGINE=InnoDB"""
+        )
+        cur.execute(
+            """CREATE TABLE IF NOT EXISTS delivery_order_stock (
+                allocation_id INT AUTO_INCREMENT PRIMARY KEY,
+                order_id INT NOT NULL,
+                tank_id INT NOT NULL,
+                quantity DECIMAL(12,2) NOT NULL,
+                CONSTRAINT fk_delivery_stock_order FOREIGN KEY (order_id) REFERENCES delivery_orders(order_id),
+                CONSTRAINT fk_delivery_stock_tank FOREIGN KEY (tank_id) REFERENCES fuel_tank(tank_id)
+            ) ENGINE=InnoDB"""
+        )
+        cur.execute(
+            """CREATE TABLE IF NOT EXISTS customer_reviews (
+                review_id INT AUTO_INCREMENT PRIMARY KEY,
+                cust_id INT NOT NULL,
+                rating TINYINT NOT NULL,
+                comment TEXT NOT NULL,
+                is_approved TINYINT(1) NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_customer_review_customer FOREIGN KEY (cust_id) REFERENCES customer(cust_id),
+                CONSTRAINT chk_customer_review_rating CHECK (rating BETWEEN 1 AND 5)
+            ) ENGINE=InnoDB"""
+        )
+    finally:
+        conn.close()
+
+
+initialize_customer_feature_tables()
+
+
 # ----------------------------------------------------------------
 # Admin auth helpers
 # ----------------------------------------------------------------
@@ -410,6 +513,15 @@ def login_required(view):
             if request.path.startswith("/admin/api/"):
                 return jsonify({"error": "unauthorized"}), 401
             return redirect(url_for("admin_login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def customer_login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("customer_id"):
+            return jsonify({"error": "customer login required"}), 401
         return view(*args, **kwargs)
     return wrapped
 
@@ -431,6 +543,16 @@ def index():
     testimonials = query(
         "SELECT * FROM testimonials WHERE is_active = 1 ORDER BY created_at DESC"
     )
+    customer_reviews = query(
+        """SELECT r.review_id AS id, c.name AS customer_name, r.comment AS message,
+                  r.rating, r.created_at
+           FROM customer_reviews r
+           JOIN customer c ON c.cust_id = r.cust_id
+           WHERE r.is_approved = 1
+           ORDER BY r.created_at DESC"""
+    )
+    testimonials.extend(customer_reviews)
+    testimonials.sort(key=lambda review: str(review["created_at"]), reverse=True)
     gallery = query(
         "SELECT * FROM gallery WHERE is_active = 1 ORDER BY display_order"
     )
@@ -635,6 +757,116 @@ def admin_message_detail(item_id):
     return jsonify({"ok": True})
 
 
+# ---- Customer delivery orders and reviews -------------------------
+@app.route("/admin/api/delivery-orders")
+@login_required
+def admin_delivery_orders():
+    return jsonify(query(
+        """SELECT o.order_id, o.quantity, o.unit, o.unit_price, o.total_amount,
+                  o.delivery_area, o.delivery_address, o.delivery_phone,
+                  o.payment_method, o.status, o.created_at, c.name AS customer_name,
+                  f.name AS fuel_name
+           FROM delivery_orders o
+           JOIN customer c ON c.cust_id = o.cust_id
+           JOIN fuel_type f ON f.type_id = o.type_id
+           ORDER BY o.created_at DESC"""
+    ))
+
+
+@app.route("/admin/api/delivery-orders/<int:order_id>", methods=["PUT"])
+@login_required
+def admin_delivery_order_detail(order_id):
+    data = request.get_json(silent=True) or {}
+    status = (data.get("status") or "").strip().lower()
+    allowed_statuses = {
+        "confirmed", "preparing", "out for delivery", "delivered", "cancelled"
+    }
+    if status not in allowed_statuses:
+        return jsonify({"ok": False, "error": "Select a valid order status."}), 400
+
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        if app.config["DB_BACKEND"] == "mysql":
+            conn.begin()
+            execute_sql(cur, "SELECT status, cust_id FROM delivery_orders WHERE order_id = %s FOR UPDATE", (order_id,))
+        else:
+            cur.execute("BEGIN IMMEDIATE")
+            execute_sql(cur, "SELECT status, cust_id FROM delivery_orders WHERE order_id = %s", (order_id,))
+        order = cur.fetchone()
+        if not order:
+            conn.rollback()
+            return jsonify({"ok": False, "error": "Order not found."}), 404
+
+        current_status = order["status"]
+        if current_status in ("cancelled", "delivered"):
+            conn.rollback()
+            return jsonify({"ok": False, "error": "This order is already closed."}), 409
+
+        if status in ("cancelled", "delivered"):
+            execute_sql(
+                cur,
+                "SELECT tank_id, quantity FROM delivery_order_stock WHERE order_id = %s",
+                (order_id,),
+            )
+            for allocation in cur.fetchall():
+                if status == "cancelled":
+                    execute_sql(
+                        cur,
+                        "UPDATE fuel_tank SET level = level + %s WHERE tank_id = %s",
+                        (allocation["quantity"], allocation["tank_id"]),
+                    )
+                else:
+                    execute_sql(
+                        cur,
+                        "INSERT INTO fuel_sale (liters, cust_id, tank_id) VALUES (%s, %s, %s)",
+                        (allocation["quantity"], order["cust_id"], allocation["tank_id"]),
+                    )
+        execute_sql(
+            cur,
+            "UPDATE delivery_orders SET status = %s WHERE order_id = %s",
+            (status, order_id),
+        )
+        conn.commit()
+        return jsonify({"ok": True})
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@app.route("/admin/api/customer-reviews")
+@login_required
+def admin_customer_reviews():
+    return jsonify(query(
+        """SELECT r.review_id, r.rating, r.comment, r.is_approved, r.created_at,
+                  c.name AS customer_name
+           FROM customer_reviews r
+           JOIN customer c ON c.cust_id = r.cust_id
+           ORDER BY r.is_approved, r.created_at DESC"""
+    ))
+
+
+@app.route("/admin/api/customer-reviews/<int:review_id>", methods=["PUT"])
+@login_required
+def admin_customer_review_detail(review_id):
+    data = request.get_json(silent=True) or {}
+    is_approved = data.get("is_approved")
+    if is_approved not in (True, False, 0, 1):
+        return jsonify({"ok": False, "error": "Review approval must be true or false."}), 400
+    changed = query(
+        "UPDATE customer_reviews SET is_approved = %s WHERE review_id = %s",
+        (int(bool(is_approved)), review_id),
+        fetch=None,
+    )
+    if changed == 0:
+        exists = query("SELECT review_id FROM customer_reviews WHERE review_id = %s", (review_id,), fetch="one")
+        if not exists:
+            return jsonify({"ok": False, "error": "Review not found."}), 404
+    return jsonify({"ok": True})
+
+
 # ---- Change admin password ------------------------------------------
 @app.route("/admin/api/change-password", methods=["POST"])
 @login_required
@@ -773,15 +1005,7 @@ def api_live_fuels():
                        FROM fuel_type
                        WHERE is_active = 1
                        ORDER BY display_order""")
-    stock = query("""SELECT ft.name AS fuel_name, ft.price, ft.unit,
-                            COALESCE(SUM(t.level), 0) AS level,
-                            COALESCE(SUM(t.capacity), 0) AS capacity
-                     FROM fuel_type ft
-                     LEFT JOIN fuel_tank t ON t.type_id = ft.type_id
-                     WHERE ft.is_active = 1
-                     GROUP BY ft.type_id, ft.name, ft.price, ft.unit
-                     ORDER BY ft.display_order""")
-    return jsonify({"fuels": fuels, "stock": stock})
+    return jsonify({"fuels": fuels})
 
 
 @app.route("/api/customer/register", methods=["POST"])
@@ -847,22 +1071,312 @@ def api_customer_me():
     })
 
 
-@app.route("/api/feedback", methods=["POST"])
-def api_feedback():
-    d = request.get_json(silent=True) or request.form
-    rating = int(d.get("rating") or 5)
-    comment = (d.get("comment") or "").strip()
-    rating = max(1, min(5, rating))
-    cust_id = session.get("customer_id")
+@app.route("/api/customer/profile", methods=["GET", "PUT"])
+@customer_login_required
+def api_customer_profile():
+    customer_id = session["customer_id"]
+    if request.method == "GET":
+        profile = query(
+            """SELECT c.cust_id, c.name, c.phone, ua.username
+               FROM customer c JOIN user_account ua ON ua.cust_id = c.cust_id
+               WHERE c.cust_id = %s AND ua.role = 'customer'""",
+            (customer_id,),
+            fetch="one",
+        )
+        if not profile:
+            return jsonify({"error": "Customer profile not found."}), 404
+        return jsonify(profile)
 
-    if not comment:
-        return jsonify({"ok": False, "error": "Please enter a feedback comment."}), 400
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    phone = (data.get("phone") or "").strip()
+    if not name or len(name) > 100 or len(phone) > 30:
+        return jsonify({"ok": False, "error": "Enter a name (up to 100 characters) and phone (up to 30 characters)."}), 400
+    query("UPDATE customer SET name = %s, phone = %s WHERE cust_id = %s",
+          (name, phone, customer_id), fetch=None)
+    session["customer_name"] = name
+    return jsonify({"ok": True, "name": name})
+
+
+@app.route("/api/customer/password", methods=["PUT"])
+@customer_login_required
+def api_customer_password():
+    data = request.get_json(silent=True) or {}
+    current_password = data.get("current_password") or ""
+    new_password = data.get("new_password") or ""
+    confirm_password = data.get("confirm_password") or ""
+
+    if not all(isinstance(value, str) for value in (current_password, new_password, confirm_password)):
+        return jsonify({"ok": False, "error": "Password fields must be text."}), 400
+    if not current_password or len(new_password) < 6:
+        return jsonify({"ok": False, "error": "Enter your current password and a new password with at least 6 characters."}), 400
+    if new_password != confirm_password:
+        return jsonify({"ok": False, "error": "New password and confirmation do not match."}), 400
+
+    account = query(
+        """SELECT acct_id, password FROM user_account
+           WHERE cust_id = %s AND role = 'customer'""",
+        (session["customer_id"],),
+        fetch="one",
+    )
+    if not account:
+        return jsonify({"ok": False, "error": "Customer account not found."}), 404
+    if not check_password_hash(account["password"], current_password):
+        return jsonify({"ok": False, "error": "Current password is incorrect."}), 400
 
     query(
-        "INSERT INTO feedback (rating, comment, cust_id) VALUES (%s, %s, %s)",
-        (rating, comment, cust_id), fetch=None,
+        "UPDATE user_account SET password = %s WHERE acct_id = %s AND role = 'customer'",
+        (generate_password_hash(new_password), account["acct_id"]),
+        fetch=None,
     )
-    return jsonify({"ok": True, "message": "Thank you — your feedback has been submitted."})
+    return jsonify({"ok": True, "message": "Password changed successfully."})
+
+
+@app.route("/api/customer/vehicles", methods=["GET", "POST"])
+@customer_login_required
+def api_customer_vehicles():
+    customer_id = session["customer_id"]
+    if request.method == "GET":
+        return jsonify(query(
+            """SELECT veh_id, plate_no, type AS model
+               FROM vehicle WHERE cust_id = %s ORDER BY veh_id""",
+            (customer_id,),
+        ))
+
+    data = request.get_json(silent=True) or {}
+    plate_no = (data.get("plate_no") or "").strip()
+    model = (data.get("model") or "").strip()
+    if not plate_no or len(plate_no) > 30 or not model or len(model) > 50:
+        return jsonify({"ok": False, "error": "Vehicle plate and model are required."}), 400
+    try:
+        vehicle_id = query(
+            "INSERT INTO vehicle (plate_no, type, cust_id) VALUES (%s, %s, %s)",
+            (plate_no, model, customer_id),
+            fetch=None,
+        )
+    except (pymysql.err.IntegrityError, sqlite3.IntegrityError):
+        return jsonify({"ok": False, "error": "This vehicle plate is already registered."}), 409
+    return jsonify({"ok": True, "veh_id": vehicle_id})
+
+
+@app.route("/api/customer/history")
+@customer_login_required
+def api_customer_history():
+    start_date = request.args.get("start", "").strip()
+    end_date = request.args.get("end", "").strip()
+    for label, value in (("Start", start_date), ("End", end_date)):
+        if value:
+            try:
+                datetime.strptime(value, "%Y-%m-%d")
+            except ValueError:
+                return jsonify({"error": f"{label} date must use YYYY-MM-DD format."}), 400
+    if start_date and end_date and start_date > end_date:
+        return jsonify({"error": "Start date must be on or before end date."}), 400
+
+    customer_id = session["customer_id"]
+    lifetime = query(
+        """SELECT COALESCE(ft.name, 'Fuel') AS fuel_name,
+                  COALESCE(ft.unit, 'Litre') AS unit,
+                  COALESCE(SUM(s.liters), 0) AS total_quantity
+           FROM fuel_sale s
+           LEFT JOIN fuel_tank t ON t.tank_id = s.tank_id
+           LEFT JOIN fuel_type ft ON ft.type_id = t.type_id
+           WHERE s.cust_id = %s
+           GROUP BY ft.name, ft.unit
+           ORDER BY ft.name""",
+        (customer_id,),
+    )
+    purchase_count = query(
+        "SELECT COUNT(*) AS purchase_count FROM fuel_sale WHERE cust_id = %s",
+        (customer_id,),
+        fetch="one",
+    )
+    filters = ["s.cust_id = %s"]
+    params = [customer_id]
+    if start_date:
+        filters.append("DATE(s.sale_time) >= %s")
+        params.append(start_date)
+    if end_date:
+        filters.append("DATE(s.sale_time) <= %s")
+        params.append(end_date)
+    where_clause = " AND ".join(filters)
+    sales = query(
+        f"""SELECT s.sale_id, s.sale_time, s.liters,
+                   COALESCE(ft.name, 'Fuel') AS fuel_name,
+                   COALESCE(ft.unit, 'Litre') AS unit
+            FROM fuel_sale s
+            LEFT JOIN fuel_tank t ON t.tank_id = s.tank_id
+            LEFT JOIN fuel_type ft ON ft.type_id = t.type_id
+            WHERE {where_clause}
+            ORDER BY s.sale_time DESC, s.sale_id DESC""",
+        tuple(params),
+    )
+    daily = query(
+        f"""SELECT DATE(s.sale_time) AS sale_date,
+                   COALESCE(ft.name, 'Fuel') AS fuel_name,
+                   COALESCE(ft.unit, 'Litre') AS unit,
+                   COALESCE(SUM(s.liters), 0) AS total_quantity,
+                   COUNT(*) AS purchase_count
+            FROM fuel_sale s
+            LEFT JOIN fuel_tank t ON t.tank_id = s.tank_id
+            LEFT JOIN fuel_type ft ON ft.type_id = t.type_id
+            WHERE {where_clause}
+            GROUP BY DATE(s.sale_time), ft.name, ft.unit
+            ORDER BY DATE(s.sale_time) DESC, ft.name""",
+        tuple(params),
+    )
+    return jsonify({"purchase_count": purchase_count["purchase_count"],
+                    "lifetime_fuels": lifetime, "daily": daily, "sales": sales})
+
+
+@app.route("/api/customer/orders", methods=["GET", "POST"])
+@customer_login_required
+def api_customer_orders():
+    customer_id = session["customer_id"]
+    if request.method == "GET":
+        return jsonify(query(
+            """SELECT o.order_id, o.quantity, o.unit, o.unit_price, o.total_amount,
+                      o.delivery_area, o.delivery_address, o.delivery_phone,
+                      o.payment_method, o.status, o.created_at, f.name AS fuel_name
+               FROM delivery_orders o
+               JOIN fuel_type f ON f.type_id = o.type_id
+               WHERE o.cust_id = %s
+               ORDER BY o.created_at DESC""",
+            (customer_id,),
+        ))
+
+    data = request.get_json(silent=True) or {}
+    try:
+        type_id = int(data.get("type_id"))
+        quantity = Decimal(str(data.get("quantity")))
+        vehicle_id = int(data["vehicle_id"]) if data.get("vehicle_id") else None
+    except (TypeError, ValueError, InvalidOperation):
+        return jsonify({"ok": False, "error": "Select a fuel type and enter a valid quantity."}), 400
+    address = (data.get("delivery_address") or "").strip()
+    phone = (data.get("delivery_phone") or "").strip()
+    delivery_area = (data.get("delivery_area") or "").strip()
+    if not quantity.is_finite() or quantity <= 0 or quantity > Decimal("10000"):
+        return jsonify({"ok": False, "error": "Quantity must be greater than 0 and no more than 10,000."}), 400
+    try:
+        rounded_quantity = quantity.quantize(Decimal("0.01"))
+    except InvalidOperation:
+        return jsonify({"ok": False, "error": "Enter a quantity with no more than two decimal places."}), 400
+    if quantity != rounded_quantity:
+        return jsonify({"ok": False, "error": "Quantity can have at most two decimal places."}), 400
+    quantity = rounded_quantity
+    if delivery_area != DELIVERY_AREA:
+        return jsonify({"ok": False, "error": f"Delivery is only available in {DELIVERY_AREA}."}), 400
+    if not address or len(address) > 255 or not phone or len(phone) > 30:
+        return jsonify({"ok": False, "error": "Enter a delivery address and phone number."}), 400
+
+    fuel = query(
+        "SELECT type_id, name, price, unit FROM fuel_type WHERE type_id = %s AND is_active = 1",
+        (type_id,),
+        fetch="one",
+    )
+    if not fuel:
+        return jsonify({"ok": False, "error": "That fuel is not currently available for ordering."}), 400
+    if vehicle_id:
+        vehicle = query("SELECT veh_id FROM vehicle WHERE veh_id = %s AND cust_id = %s",
+                        (vehicle_id, customer_id), fetch="one")
+        if not vehicle:
+            return jsonify({"ok": False, "error": "Select one of your own registered vehicles."}), 400
+
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        if app.config["DB_BACKEND"] == "mysql":
+            conn.begin()
+            execute_sql(
+                cur,
+                "SELECT tank_id, level FROM fuel_tank WHERE type_id = %s AND level > 0 ORDER BY tank_id FOR UPDATE",
+                (type_id,),
+            )
+        else:
+            cur.execute("BEGIN IMMEDIATE")
+            execute_sql(
+                cur,
+                "SELECT tank_id, level FROM fuel_tank WHERE type_id = %s AND level > 0 ORDER BY tank_id",
+                (type_id,),
+            )
+        tanks = cur.fetchall()
+        available = sum((Decimal(str(tank["level"])) for tank in tanks), Decimal("0"))
+        if quantity > available:
+            conn.rollback()
+            return jsonify({"ok": False, "error": f"Only {available:.2f} {fuel['unit']} is available for delivery."}), 409
+
+        total_amount = (quantity * Decimal(str(fuel["price"]))).quantize(Decimal("0.01"))
+        execute_sql(
+            cur,
+            """INSERT INTO delivery_orders
+               (cust_id, type_id, vehicle_id, quantity, unit, unit_price, total_amount,
+                delivery_area, delivery_address, delivery_phone, payment_method, status)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Cash on delivery', 'confirmed')""",
+            (customer_id, type_id, vehicle_id, float(quantity), fuel["unit"], fuel["price"],
+             float(total_amount), DELIVERY_AREA, address, phone),
+        )
+        order_id = cur.lastrowid
+        remaining = quantity
+        for tank in tanks:
+            if remaining <= 0:
+                break
+            take = min(remaining, Decimal(str(tank["level"])))
+            execute_sql(
+                cur,
+                "UPDATE fuel_tank SET level = level - %s WHERE tank_id = %s AND level >= %s",
+                (float(take), tank["tank_id"], float(take)),
+            )
+            if cur.rowcount != 1:
+                raise RuntimeError("Fuel stock changed while placing the delivery order.")
+            execute_sql(
+                cur,
+                "INSERT INTO delivery_order_stock (order_id, tank_id, quantity) VALUES (%s, %s, %s)",
+                (order_id, tank["tank_id"], float(take)),
+            )
+            remaining -= take
+        if remaining > 0:
+            raise RuntimeError("Unable to reserve the requested fuel quantity.")
+        conn.commit()
+        return jsonify({"ok": True, "order_id": order_id, "status": "confirmed",
+                        "total_amount": float(total_amount), "delivery_area": DELIVERY_AREA}), 201
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@app.route("/api/customer/reviews", methods=["GET", "POST"])
+@customer_login_required
+def api_customer_reviews():
+    customer_id = session["customer_id"]
+    if request.method == "GET":
+        return jsonify(query(
+            """SELECT review_id, rating, comment, is_approved, created_at
+               FROM customer_reviews WHERE cust_id = %s ORDER BY created_at DESC""",
+            (customer_id,),
+        ))
+
+    data = request.get_json(silent=True) or {}
+    try:
+        rating = int(data.get("rating"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Choose a rating from 1 to 5."}), 400
+    comment = (data.get("comment") or "").strip()
+    if rating < 1 or rating > 5 or not comment or len(comment) > 2000:
+        return jsonify({"ok": False, "error": "Enter a review (up to 2,000 characters) and choose a rating from 1 to 5."}), 400
+    review_id = query(
+        "INSERT INTO customer_reviews (cust_id, rating, comment) VALUES (%s, %s, %s)",
+        (customer_id, rating, comment),
+        fetch=None,
+    )
+    return jsonify({"ok": True, "review_id": review_id, "message": "Your review was submitted for admin approval."}), 201
+
+
+@app.route("/api/feedback", methods=["POST"])
+@customer_login_required
+def api_feedback():
+    return api_customer_reviews()
 
 
 if __name__ == "__main__":

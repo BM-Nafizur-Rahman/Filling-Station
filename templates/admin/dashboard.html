@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard-modern.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-dark.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/brand-ui.css') }}?v=20261220-7" />
   </head>
   <body class="admin-body">
     <aside class="sidebar">
@@ -69,7 +70,27 @@
             <select name="type_id" id="stock-fuel-type"><option value="">Select fuel type</option></select>
             <button type="submit">Save Stock</button>
           </form>
+          <div class="admin-live-stock-section">
+            <div class="admin-live-stock-heading">
+              <div><p class="eyebrow">Real-time availability</p><h4>Fuel stock status</h4></div>
+              <span>Auto refreshes every 30 seconds</span>
+            </div>
+            <div id="admin-live-stock" class="admin-live-stock-grid" aria-live="polite">
+              <p>Loading live stock...</p>
+            </div>
+          </div>
           <div class="table-wrap"><table><thead><tr><th>Tank</th><th>Fuel</th><th>Level</th><th>Capacity</th><th>Status</th><th>Actions</th></tr></thead><tbody id="fuel-stock-panel"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
+        </article>
+
+        <article class="admin-card">
+          <h3>Home delivery orders</h3>
+          <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Fuel</th><th>Quantity</th><th>Total</th><th>Delivery</th><th>Status</th><th>Update</th></tr></thead><tbody id="delivery-orders-panel"><tr><td colspan="8">Loading...</td></tr></tbody></table></div>
+        </article>
+
+        <article class="admin-card">
+          <h3>Customer reviews</h3>
+          <p>Approve reviews to publish them on the homepage.</p>
+          <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Rating</th><th>Review</th><th>Submitted</th><th>Visibility</th><th>Action</th></tr></thead><tbody id="customer-reviews-panel"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
         </article>
 
         <article class="admin-card">
@@ -89,5 +110,6 @@
     </main>
 
     <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/theme-toggle.js') }}"></script>
   </body>
 </html>
